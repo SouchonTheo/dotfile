@@ -2,3 +2,11 @@
 # ~/.config/fish is a symlink into this repo, so the file lands here even though
 # it is machine-specific and rewritten constantly.
 fish/.config/fish/fish_variables
+
+# Completions OrbStack drops into ~/.config/fish/completions on the Mac
+fish/.config/fish/completions/docker.fish
+fish/.config/fish/completions/kubectl.fish
+fish/.config/fish/completions/orbctl.fish
+
+# Machine-local files git keeps next to the stowed ~/.config/git/config
+git/.config/git/credentials

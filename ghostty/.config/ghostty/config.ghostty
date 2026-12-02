@@ -1,6 +1,9 @@
+# Shared between Linux and macOS (macos-* keys are no-ops on Linux).
+
 theme = noctalia
 font-family = Maple Mono NF
-font-size = 12
-# niri is prefer-no-csd, no point drawing our own decorations
-window-decoration = none
+font-size = 16
 copy-on-select = clipboard
+
+# niri is prefer-no-csd, no point drawing our own decorations.
+window-decoration = none

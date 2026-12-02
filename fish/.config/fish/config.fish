@@ -1,34 +1,33 @@
-source /usr/share/cachyos-fish-config/cachyos-config.fish
-set -gx PATH "$HOME/.local/bin" $PATH
+# Per-OS bits live in conf.d/ (homebrew, cachyos, rustup), each one a no-op
+# when its tool is absent. Loaded before this file.
 
 set -gx EDITOR nvim
 set -gx VISUAL nvim
-
-alias v="nvim"
-# remote hosts rarely know the ghostty terminfo
-alias ssh="env TERM=xterm-256color ssh"
-zoxide init fish | source
-# Ctrl+R = historique, Ctrl+T = fichiers, Alt+C = cd
-if type -q fzf
-  fzf --fish | source
-end
-# env par projet (.envrc) — pacman -S direnv
-if type -q direnv
-  direnv hook fish | source
-end
+# lazygit looks in ~/Library/Application Support on macOS, point it at the stowed file
+set -gx LG_CONFIG_FILE ~/.config/lazygit/config.yml
 
 # pnpm
-set -gx PNPM_HOME "/home/theo/.local/share/pnpm"
-if not string match -q -- $PNPM_HOME $PATH
-  set -gx PATH "$PNPM_HOME" $PATH
+if test (uname) = Darwin
+    set -gx PNPM_HOME "$HOME/Library/pnpm"
+else
+    set -gx PNPM_HOME "$HOME/.local/share/pnpm"
 end
-# pnpm >= 11 puts global bins in $PNPM_HOME/bin; the line above keeps the v10 shims
-if not string match -q -- $PNPM_HOME/bin $PATH
-  set -gx PATH "$PNPM_HOME/bin" $PATH
-end
-# pnpm end
+# pnpm >= 11 puts global bins in $PNPM_HOME/bin; $PNPM_HOME keeps the v10 shims
+fish_add_path -g $PNPM_HOME/bin $PNPM_HOME ~/.local/bin
 
 # ZVM
 set -gx ZVM_INSTALL "$HOME/.zvm/self"
-set -gx PATH $PATH "$HOME/.zvm/bin"
-set -gx PATH $PATH "$ZVM_INSTALL/"
+fish_add_path -g -a ~/.zvm/bin $ZVM_INSTALL
+
+if status is-interactive
+    alias v="nvim"
+    # remote hosts rarely know the ghostty terminfo
+    alias ssh="env TERM=xterm-256color ssh"
+
+    type -q starship; and starship init fish | source
+    type -q zoxide; and zoxide init fish | source
+    # Ctrl+R = historique, Ctrl+T = fichiers, Alt+C = cd
+    type -q fzf; and fzf --fish | source
+    # env par projet (.envrc)
+    type -q direnv; and direnv hook fish | source
+end

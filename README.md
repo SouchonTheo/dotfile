@@ -10,8 +10,8 @@ lazygit/.config/lazygit/     →  ~/.config/lazygit/
 nvim/.config/nvim/           →  ~/.config/nvim/
 niri/.config/niri/user_cfg/  →  ~/.config/niri/user_cfg/
 noctalia/.config/noctalia/   →  ~/.config/noctalia/
-git/.gitconfig               →  ~/.gitconfig
-git/.gitignore               →  ~/.gitignore
+git/.config/git/             →  ~/.config/git/
+git-perso/.gitconfig         →  ~/.gitconfig
 ```
 
 ## Why stow
@@ -41,7 +41,7 @@ stow -t ~ newthing
 
 To remove: `stow -D -t ~ newthing` drops the symlink, the files stay here.
 
-On a fresh machine: clone, then `stow -t ~ fish ghostty lazygit nvim niri noctalia git`
+On a fresh machine: clone, then `stow -t ~ fish ghostty lazygit nvim niri noctalia git git-perso`
 (or just the packages you want). System packages are not managed here, I
 install them as I need them.
 
@@ -76,23 +76,23 @@ their binary exists), except where marked **required**.
 | nvim | **neovim >= 0.12** (`vim.pack`), **tree-sitter-cli** (parsers), **cargo** (blink native lib, rust-analyzer via rustup), `@github/copilot-language-server` (`pnpm add -g`; its `bin` entry is broken so no shim is created, nvim finds the native binary in pnpm's store itself, or symlink it into `~/.local/bin`), codelldb (debug, else lldb-dap), taplo / stylua / prettier (formatters) |
 | git, lazygit | git-delta (diff pager) |
 | fish | fzf, direnv, zoxide, starship |
+| ghostty | Maple Mono NF font |
 | niri, noctalia | noctalia v5, wtype (Mod+C/V/X) |
 
 Copilot is not a plugin anymore: nvim 0.12's native `vim.lsp.inline_completion`
 talks to the official language server. It reuses the token copilot.lua left in
 `~/.config/github-copilot/`, `:LspCopilotSignIn` if it ever needs redoing.
 
-## git: identity vs shared settings
+## git: shared settings vs identity
 
-`git/.gitconfig` carries the personal identity and includes
-`~/.gitconfig-shared`, which holds everything identity-free (delta, merge and
-rebase defaults). The work laptop keeps its own `~/.gitconfig` (other email,
-gpg signing) and is **not** stowed with `git`; it only adds:
+Git reads both `~/.config/git/config` and `~/.gitconfig`, the latter winning.
+So everything shared (delta, merge/rebase defaults, global ignore,
+`allowed_signers`) is in the `git` package, stowed everywhere, and
+`~/.gitconfig` holds only what belongs to the machine:
 
-```
-[include]
-  path = ~/.config/dotfile/git/.gitconfig-shared
-```
+- personal machine: `git-perso` package (identity)
+- work laptop: an unversioned `~/.gitconfig` (work email, ssh signing), `git`
+  stowed but **not** `git-perso`
 
 ## Deliberately not here
 
