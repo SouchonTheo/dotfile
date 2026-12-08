@@ -13,7 +13,6 @@ require("mini.surround").setup({
   },
 })
 require("mini.move").setup()
-require("mini.pairs").setup()
 
 -- only hex colors here: TODO/FIXME/HACK/NOTE are todo-comments' job (highlight + ]t/[t)
 local hipatterns = require("mini.hipatterns")
@@ -57,6 +56,7 @@ miniclue.setup({
     { mode = "n", keys = "<leader>p", desc = "+plugins" },
     { mode = "n", keys = "<leader>S", desc = "+session" },
     { mode = "n", keys = "<leader>v", desc = "+visits" },
+    { mode = "n", keys = "<leader>n", desc = "+notifications" },
     { mode = "n", keys = "<leader>y", desc = "+yank path" },
     { mode = "x", keys = "<leader>y", desc = "+yank path" },
     miniclue.gen_clues.builtin_completion(),
@@ -81,16 +81,6 @@ require("mini.pick").setup({
   },
 })
 
--- Every picker opens with its preview pane already shown. mini.pick has no
--- option for that, but it fires MiniPickStart and reads keys from typeahead,
--- so feeding its toggle_preview key (<Tab>) right at start does the job.
--- <Tab> again hides it for the current picker.
-vim.api.nvim_create_autocmd("User", {
-  group = vim.api.nvim_create_augroup("user_pick_preview", { clear = true }),
-  pattern = "MiniPickStart",
-  callback = function() vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "t", false) end,
-})
-
 require("mini.files").setup({
   -- Swap l/L so `l` (the natural "open") closes the explorer when the target
   -- is a file (go_in_plus). On directories it still just descends, so nav is
@@ -99,7 +89,8 @@ require("mini.files").setup({
     go_in      = "L",
     go_in_plus = "l",
   },
-  windows = { preview = true, width_focus = 30, width_preview = 60 },
+  -- width_nofocus: parent columns (shown by reveal_cwd on <leader>e) stay readable
+  windows = { preview = true, width_focus = 30, width_nofocus = 20, width_preview = 60 },
   options = { use_as_default_explorer = true },
 })
 

@@ -1,10 +1,25 @@
 local map = vim.keymap.set
 
--- window navigation (hjkl only, no arrows on purpose)
-map("n", "<C-h>", "<C-w>h", { desc = "Go to left window" })
-map("n", "<C-l>", "<C-w>l", { desc = "Go to right window" })
-map("n", "<C-k>", "<C-w>k", { desc = "Go to upper window" })
-map("n", "<C-j>", "<C-w>j", { desc = "Go to lower window" })
+-- window navigation (hjkl only, no arrows on purpose), seamless with tmux:
+-- Ctrl+hjkl moves between nvim splits, and at the edge of nvim hands over to
+-- the neighbouring tmux pane (tmux.conf binds the same keys on its side).
+-- No tmux (or nvim in a devcontainer, $TMUX unset there): plain <C-w>hjkl.
+local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
+local tmux_edge = { h = "left", j = "bottom", k = "top", l = "right" }
+local function navigate(dir)
+  local win = vim.api.nvim_get_current_win()
+  vim.cmd.wincmd(dir)
+  if win ~= vim.api.nvim_get_current_win() or not vim.env.TMUX then return end
+  local pane = vim.env.TMUX_PANE
+  -- same no-wrap rule as tmux.conf: stay put at the window edge
+  vim.system({
+    "tmux", "if", "-t", pane, "-F", "#{pane_at_" .. tmux_edge[dir] .. "}", "",
+    "select-pane -t " .. pane .. " -" .. tmux_dir[dir],
+  })
+end
+for dir, name in pairs({ h = "left", j = "lower", k = "upper", l = "right" }) do
+  map("n", "<C-" .. dir .. ">", function() navigate(dir) end, { desc = "Go to " .. name .. " window / tmux pane" })
+end
 
 -- splits: the key draws the separator (| = vertical, - = horizontal)
 map("n", "<leader>|", "<C-w>v", { desc = "Split window right" })
@@ -58,8 +73,13 @@ map("n", "<leader>sr", "<cmd>Pick resume<cr>", { desc = "Resume last picker" })
 map("n", "<leader>e", function()
   local path = vim.api.nvim_buf_get_name(0)
   if path == "" or vim.fn.filereadable(path) == 0 then path = vim.uv.cwd() end
-  require("mini.files").open(path)
-end, { desc = "Explorer (current file dir)" })
+  local MiniFiles = require("mini.files")
+  -- false: always start from this file, not from the last explorer state
+  MiniFiles.open(path, false)
+  -- add one column per ancestor dir up to cwd, so the full path
+  -- (project root -> ... -> current file) is visible at a glance
+  MiniFiles.reveal_cwd()
+end, { desc = "Explorer (current file, with parents up to cwd)" })
 
 map("n", "<leader>E", function()
   require("mini.files").open(vim.uv.cwd())
@@ -125,10 +145,11 @@ map("n", "<leader>gb", function() MiniGit.show_at_cursor() end, { desc = "Blame 
 map("n", "<leader>gB", "<cmd>Git blame -- %<cr>", { desc = "Blame whole file" })
 map("n", "<leader>gg", "<cmd>LazyGit<cr>", { desc = "Lazygit" })
 
--- lsp, <leader>l: the native 0.11 commands, nothing custom
-map("n", "<leader>li", "<cmd>LspInfo<cr>",    { desc = "LSP: info (clients, roots, health)" })
-map("n", "<leader>ll", "<cmd>LspLog<cr>",     { desc = "LSP: open log" })
-map("n", "<leader>lr", "<cmd>LspRestart<cr>", { desc = "LSP: restart" })
+-- lsp, <leader>l. :LspInfo / :LspLog / :LspRestart come from nvim-lspconfig,
+-- which isn't installed: use the core equivalents (0.12 :lsp command, checkhealth).
+map("n", "<leader>li", "<cmd>checkhealth vim.lsp<cr>", { desc = "LSP: info (clients, roots, health)" })
+map("n", "<leader>ll", function() vim.cmd.tabedit(vim.lsp.log.get_filename()) end, { desc = "LSP: open log" })
+map("n", "<leader>lr", "<cmd>lsp restart<cr>",         { desc = "LSP: restart" })
 
 -- diagnostics: ]d [d ]D [D are native (float on arrival via jump.on_jump in
 -- options.lua), only the severity-filtered variants are added.
@@ -180,9 +201,15 @@ if ok_mv then
 end
 
 map("n", "<leader>cw", function() MiniTrailspace.trim() end, { desc = "Trim trailing whitespace" })
-map("n", "<leader>th", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end, { desc = "Toggle inlay hints" })
+-- Both are enabled per buffer in LspAttach (lua/lsp/attach.lua), so the global
+-- state stays false: read the state of the current buffer, otherwise the first
+-- press "enables" what is already on and nothing visibly happens.
+-- enable() without bufnr then applies globally and resets the per-buffer state.
+map("n", "<leader>th", function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }))
+end, { desc = "Toggle inlay hints" })
 map("n", "<leader>tc", function()
-  local on = not vim.lsp.inline_completion.is_enabled()
+  local on = not vim.lsp.inline_completion.is_enabled({ bufnr = 0 })
   vim.lsp.inline_completion.enable(on)
   vim.notify("Copilot inline completion: " .. (on and "ON" or "OFF"))
 end, { desc = "Toggle Copilot inline completion" })
@@ -329,6 +356,40 @@ map("n", "<leader>Ss", function()
     if name and name ~= "" then MiniSessions.write(name) end
   end)
 end, { desc = "Save session" })
+
+-- notifications, <leader>n = +notifications.
+-- vim.notify() goes through fidget (setup/editor.lua), which keeps a history.
+-- <leader>nn: history in mini.pick, newest first, full message in the preview,
+-- <CR> copies the message to the clipboard (handy for error messages).
+local function notification_history()
+  local notif = require("fidget.notification")
+  local history = notif.get_history()
+  table.sort(history, function(a, b) return (a.last_updated or 0) > (b.last_updated or 0) end)
+  local levels = { [vim.log.levels.ERROR] = "ERROR", [vim.log.levels.WARN] = "WARN", [vim.log.levels.INFO] = "INFO" }
+  local items = vim.tbl_map(function(h)
+    local msg = tostring(h.message or "")
+    local tag = h.annote or levels[h.style] or ""
+    local group = h.group_name and (" [" .. h.group_name .. "]") or ""
+    return { text = ("%-5s%s  %s"):format(tag, group, (msg:gsub("\n", " ↵ "))), message = msg }
+  end, history)
+  if #items == 0 then return vim.notify("No notifications yet") end
+  MiniPick.start({
+    source = {
+      name = "Notifications",
+      items = items,
+      preview = function(buf_id, item)
+        vim.api.nvim_buf_set_lines(buf_id, 0, -1, false, vim.split(item.message, "\n"))
+      end,
+      choose = function(item)
+        vim.fn.setreg("+", item.message)
+        vim.schedule(function() vim.notify("Notification copied to clipboard") end)
+      end,
+    },
+  })
+end
+map("n", "<leader>nn", notification_history, { desc = "Notification history" })
+map("n", "<leader>nd", function() require("fidget.notification").clear() end, { desc = "Dismiss notifications" })
+map("n", "<leader>nm", "<cmd>messages<cr>", { desc = "Messages (:messages)" })
 
 -- vim.pack, <leader>p = +plugins
 map("n", "<leader>pu", function() vim.pack.update() end,                                    { desc = "Update all plugins" })

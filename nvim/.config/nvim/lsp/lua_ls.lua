@@ -14,7 +14,7 @@ return {
           "vim",
           "MiniIcons", "MiniMisc", "MiniPick", "MiniFiles", "MiniTrailspace",
           "MiniStarter", "MiniClue", "MiniExtra", "MiniSessions",
-          "MiniVisits", "MiniDiff", "MiniGit",
+          "MiniVisits", "MiniDiff", "MiniGit", "MiniTabline",
         },
       },
       telemetry = { enable = false },

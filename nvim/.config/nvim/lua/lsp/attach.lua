@@ -45,7 +45,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     -- gd / gri with the noise removed: when rust-analyzer returns locations both
     -- in the workspace and inside dependency sources (~/.cargo/registry, ~/.cargo/git,
     -- ~/.rustup toolchains, node_modules for JS/TS), keep only the workspace ones. A single hit jumps
-    -- directly, several go to the quickfix list. If everything lives in a dependency
+    -- directly, several open a mini.pick list. If everything lives in a dependency
     -- (e.g. gd on a std/serde item), nothing is filtered and you land there as usual.
     local function is_dependency_path(path)
       return path:find("/%.cargo/registry/", 1) ~= nil
@@ -53,18 +53,35 @@ vim.api.nvim_create_autocmd("LspAttach", {
         or path:find("/%.rustup/toolchains/", 1) ~= nil
         or path:find("/node_modules/", 1, true) ~= nil
     end
-    local function jump_filtered(lsp_fn)
+    -- opts.always_list: never jump directly, even on a single hit (references).
+    -- opts.skip_self: drop the location under the cursor (the symbol you're on),
+    -- otherwise the list starts with where you already are.
+    local function jump_filtered(lsp_fn, opts)
+      opts = opts or {}
       return function()
+        local from_buf = vim.api.nvim_get_current_buf()
+        local from_path = vim.api.nvim_buf_get_name(from_buf)
+        local from_line, from_col = unpack(vim.api.nvim_win_get_cursor(0))
+        local word = vim.fn.expand("<cword>")
         lsp_fn({
           on_list = function(list)
             local items = list.items or {}
+            if opts.skip_self then
+              -- same line and the cursor inside the reported word = the symbol itself
+              items = vim.tbl_filter(function(item)
+                local path = item.filename or (item.bufnr and vim.api.nvim_buf_get_name(item.bufnr)) or ""
+                if path ~= from_path or item.lnum ~= from_line then return true end
+                local start = (item.col or 1) - 1
+                return not (from_col >= start and from_col < start + math.max(#word, 1))
+              end, items)
+            end
             local workspace_items = vim.tbl_filter(function(item)
               local path = item.filename or (item.bufnr and vim.api.nvim_buf_get_name(item.bufnr)) or ""
               return not is_dependency_path(path)
             end, items)
             if #workspace_items > 0 then items = workspace_items end
             if #items == 0 then return vim.notify("No location found", vim.log.levels.INFO) end
-            if #items == 1 then
+            if #items == 1 and not opts.always_list then
               local item = items[1]
               local path = item.filename or vim.api.nvim_buf_get_name(item.bufnr)
               vim.cmd("normal! m'") -- keep <C-o> working
@@ -72,8 +89,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
               vim.api.nvim_win_set_cursor(0, { item.lnum, math.max((item.col or 1) - 1, 0) })
               return
             end
-            -- several hits: mini.pick (preview opens by itself, see setup/mini.lua;
-            -- <C-j>/<C-k> move, <CR> jumps, <Esc> cancels)
+            -- several hits (or always_list): mini.pick list,
+            -- <C-j>/<C-k> move, <Tab> toggles preview, <CR> jumps, <Esc> cancels
             local pick_items = vim.tbl_map(function(item)
               return {
                 path = item.filename or vim.api.nvim_buf_get_name(item.bufnr),
@@ -90,7 +107,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("n", "gd",  jump_filtered(vim.lsp.buf.definition),     "LSP: definition (workspace first)")
     map("n", "gri", jump_filtered(vim.lsp.buf.implementation), "LSP: implementations (workspace first)")
     map("n", "grt", jump_filtered(vim.lsp.buf.type_definition), "LSP: type definition (workspace first)")
-    map("n", "grr", jump_filtered(function(opts) vim.lsp.buf.references(nil, opts) end), "LSP: references (workspace first)")
+    map("n", "grr", jump_filtered(
+      function(o) vim.lsp.buf.references({ includeDeclaration = false }, o) end,
+      { always_list = true, skip_self = true }
+    ), "LSP: references (always a list, without the symbol itself)")
     map("n", "gO",  function() MiniExtra.pickers.lsp({ scope = "document_symbol" }) end, "LSP: document symbols")
     map("n", "gD", vim.lsp.buf.declaration, "LSP: declaration")
     -- through conform (same formatters as format-on-save), LSP as fallback
