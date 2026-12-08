@@ -1,9 +1,19 @@
 # Shared between Linux and macOS (macos-* keys are no-ops on Linux).
 
-theme = noctalia
+# Hard-coded built-in theme, same on both machines and independent of
+# noctalia's generated themes/noctalia. nvim and tmux use mocha too.
+theme = Catppuccin Mocha
 font-family = Maple Mono NF
 font-size = 16
 copy-on-select = clipboard
 
-# niri is prefer-no-csd, no point drawing our own decorations.
-window-decoration = none
+# Shift+Enter -> ESC+CR (= Alt+Enter): newline in Claude Code, even inside tmux,
+# which doesn't receive a distinct Shift+Enter from Ghostty otherwise.
+keybind = shift+enter=text:\x1b\r
+
+# Attach to (or create) the "main" tmux session. Homebrew's bin isn't in the
+# GUI PATH on macOS (no-op on Linux). Falls back to the login shell if tmux is
+# missing, rather than a window that closes immediately.
+# Wrapped in sh -c: on macOS Ghostty runs `exec -l <command>`, so the first
+# word must be a program.
+command = /bin/sh -c 'PATH=/opt/homebrew/bin:$PATH; command -v tmux >/dev/null && exec tmux new -A -s main; exec $SHELL -l'

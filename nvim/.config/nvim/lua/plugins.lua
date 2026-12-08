@@ -18,7 +18,6 @@ vim.pack.add({
   { src = "https://github.com/echasnovski/mini.ai" },
   { src = "https://github.com/echasnovski/mini.surround" },
   { src = "https://github.com/echasnovski/mini.move" },
-  { src = "https://github.com/echasnovski/mini.pairs" },
   { src = "https://github.com/echasnovski/mini.hipatterns" },
   { src = "https://github.com/echasnovski/mini.icons" },
   { src = "https://github.com/echasnovski/mini.indentscope" },

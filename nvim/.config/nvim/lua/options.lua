@@ -17,7 +17,7 @@ end
 
 local o = vim.opt
 o.number = true
-o.relativenumber = true -- current line keeps its absolute number (number = true), others count from it
+-- o.relativenumber = true -- current line keeps its absolute number (number = true), others count from it
 o.signcolumn = "yes"
 o.expandtab = true
 o.shiftwidth = 2

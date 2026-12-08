@@ -1,15 +1,18 @@
 # dotfiles
 
-Personal machine: CachyOS + niri + noctalia. Managed with **GNU stow**: every
-top-level directory is a package, and its contents mirror the `$HOME` tree.
+Two machines: personal (CachyOS + niri + noctalia) and work laptop (macOS +
+rift). Managed with **GNU stow**: every top-level directory is a package, and
+its contents mirror the `$HOME` tree.
 
 ```
 fish/.config/fish/           →  ~/.config/fish/
 ghostty/.config/ghostty/     →  ~/.config/ghostty/
 lazygit/.config/lazygit/     →  ~/.config/lazygit/
+tmux/.config/tmux/           →  ~/.config/tmux/
 nvim/.config/nvim/           →  ~/.config/nvim/
 niri/.config/niri/user_cfg/  →  ~/.config/niri/user_cfg/
 noctalia/.config/noctalia/   →  ~/.config/noctalia/
+rift/.config/rift/           →  ~/.config/rift/
 git/.config/git/             →  ~/.config/git/
 git-perso/.gitconfig         →  ~/.gitconfig
 ```
@@ -41,9 +44,13 @@ stow -t ~ newthing
 
 To remove: `stow -D -t ~ newthing` drops the symlink, the files stay here.
 
-On a fresh machine: clone, then `stow -t ~ fish ghostty lazygit nvim niri noctalia git git-perso`
-(or just the packages you want). System packages are not managed here, I
-install them as I need them.
+On a fresh machine: clone, then stow the packages it needs:
+
+- Linux: `stow -t ~ fish ghostty lazygit tmux nvim niri noctalia git git-perso`
+- macOS: `stow -t ~ fish ghostty lazygit tmux nvim rift git` (identity in an
+  unversioned `~/.gitconfig`, see below)
+
+System packages are not managed here, I install them as I need them.
 
 ## niri: only `user_cfg/` lives here
 
@@ -77,7 +84,9 @@ their binary exists), except where marked **required**.
 | git, lazygit | git-delta (diff pager) |
 | fish | fzf, direnv, zoxide, starship |
 | ghostty | Maple Mono NF font |
+| tmux | tmux >= 3.2 (extended-keys, catppuccin), git (the first start clones tpm into `~/.tmux/plugins/` and installs the plugins: catppuccin, tmux-cpu, resurrect, continuum; `prefix + I` after adding one), a Nerd Font (theme glyphs), fzf + zoxide (`prefix + o` session picker), lazygit (`prefix + g`) |
 | niri, noctalia | noctalia v5, wtype (Mod+C/V/X) |
+| rift (macOS) | rift; mirrors the niri binds (Mod = Alt), so tmux / nvim never get Alt |
 
 Copilot is not a plugin anymore: nvim 0.12's native `vim.lsp.inline_completion`
 talks to the official language server. It reuses the token copilot.lua left in
