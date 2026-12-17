@@ -624,8 +624,10 @@ comb3 = "Alt + Shift + Ctrl"
 
 "comb3 + D" = "debug" # prints layout tree
 
-# Swallow macOS "Hide app" / "Hide others" (rift grabs the hotkey, the no-op runs instead)
-"Meta + H" = { exec = ["true"] }
+# Swallow macOS "Hide others" (rift grabs the hotkey, the no-op runs instead).
+# NOT "Meta + H": a global grab here never reaches Rex, which uses Cmd+H to move
+# left across panes and Neovim splits. "Hide Rex" is turned off in System
+# Settings > Keyboard > Keyboard Shortcuts > App Shortcuts instead.
 "Meta + Alt + H" = { exec = ["true"] }
 
 # Binding modes replace the active keymap until another mode is selected.

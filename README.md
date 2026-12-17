@@ -15,6 +15,7 @@ niri/.config/niri/user_cfg/  →  ~/.config/niri/user_cfg/
 noctalia/.config/noctalia/   →  ~/.config/noctalia/
 rift/.config/rift/           →  ~/.config/rift/
 rex/.config/rex/             →  ~/.config/rex/
+starship/.config/            →  ~/.config/starship.toml
 git/.config/git/             →  ~/.config/git/
 git-perso/.gitconfig         →  ~/.gitconfig
 ```
@@ -48,8 +49,8 @@ To remove: `stow -D -t ~ newthing` drops the symlink, the files stay here.
 
 On a fresh machine: clone, then stow the packages it needs:
 
-- Linux: `stow -t ~ zsh ghostty lazygit tmux nvim niri noctalia git git-perso`
-- macOS: `stow -t ~ zsh lazygit nvim rift rex git` (identity in an
+- Linux: `stow -t ~ zsh starship ghostty lazygit tmux nvim niri noctalia git git-perso`
+- macOS: `stow -t ~ zsh starship lazygit nvim rift rex git` (identity in an
   unversioned `~/.gitconfig`, see below)
 
 System packages are not managed here, I install them as I need them.
@@ -89,7 +90,8 @@ their binary exists), except where marked **required**.
 | tmux | tmux >= 3.2 (extended-keys, catppuccin), git (the first start clones tpm into `~/.tmux/plugins/` and installs the plugins: catppuccin, tmux-cpu, resurrect, continuum; `prefix + I` after adding one), a Nerd Font (theme glyphs), fzf + zoxide (`prefix + o` session picker), lazygit (`prefix + g`) |
 | niri, noctalia | noctalia v5, wtype (Mod+C/V/X) |
 | rift (macOS) | rift; mirrors the niri binds (Mod = Alt), so tmux / nvim never get Alt |
-| rex (macOS) | Rex; zoxide + fish in `/opt/homebrew/bin` (`ctrl+b o`, `ctrl+b g`), lazygit. Font, size and theme live in Rex's Settings window, not in `init.lua` |
+| rex (macOS) | Rex; no prefix, Rex's Cmd defaults plus Cmd+H/L (panes and nvim splits), Cmd+O (projects, zoxide in `/opt/homebrew/bin`), Cmd+G (lazygit). Font, size and theme live in Rex's Settings window, not in `init.lua` |
+| starship | starship; prompt trimmed to directory, git, duration > 5 s |
 
 Copilot is not a plugin anymore: nvim 0.12's native `vim.lsp.inline_completion`
 talks to the official language server. It reuses the token copilot.lua left in

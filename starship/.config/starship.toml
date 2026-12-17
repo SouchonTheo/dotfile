@@ -1,0 +1,6 @@
+# ~/.config/starship.toml — replaces the default prompt, which shows every
+# language, package, container and cloud module it detects.
+format = "$directory$git_branch$git_status$cmd_duration$line_break$character"
+
+[cmd_duration]
+min_time = 5_000 # milliseconds

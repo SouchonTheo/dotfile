@@ -1,10 +1,11 @@
 local map = vim.keymap.set
 
--- window navigation (hjkl only, no arrows on purpose).
--- Ctrl+hjkl: nvim splits first, then the neighbouring pane of whichever
--- multiplexer is underneath (Rex on the Mac, tmux on Linux; both bind the same
--- keys on their side). Same no-wrap rule on both: stay put at the edge.
--- Neither (or nvim in a devcontainer): plain <C-w>hjkl.
+-- window navigation (hjkl only, no arrows on purpose). One grid: nvim splits
+-- first, then the neighbouring pane of whichever multiplexer is underneath
+-- (no wrap: stay put at the edge). On the Mac, Rex turns Cmd+H / Cmd+L into
+-- F13 / F16 when nvim has the focus (rex/init.lua). Ctrl+hjkl keeps the four
+-- directions: the tmux habit on Linux, and it still works in an nvim Rex can't
+-- see (devcontainer, ssh), where it is plain <C-w>hjkl.
 local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
 local tmux_edge = { h = "left", j = "bottom", k = "top", l = "right" }
 local rex_dir = { h = "left", j = "down", k = "up", l = "right" }
@@ -22,8 +23,14 @@ local function navigate(dir)
     })
   end
 end
+local rex_key = { h = "<F13>", l = "<F16>" }
 for dir, name in pairs({ h = "left", j = "lower", k = "upper", l = "right" }) do
-  map("n", "<C-" .. dir .. ">", function() navigate(dir) end, { desc = "Go to " .. name .. " window / pane" })
+  local desc = "Go to " .. name .. " window / pane"
+  map("n", "<C-" .. dir .. ">", function() navigate(dir) end, { desc = desc })
+  if rex_key[dir] then
+    -- every mode, so Cmd+H / Cmd+L also work from insert and terminal mode
+    map({ "n", "i", "x", "t" }, rex_key[dir], function() navigate(dir) end, { desc = desc })
+  end
 end
 
 -- splits: the key draws the separator (| = vertical, - = horizontal)

@@ -1,98 +1,66 @@
 -- ~/.config/rex/init.lua
--- Layers: Alt = Rift (never reaches Rex) · Cmd = Rex defaults (macOS habits) ·
--- ctrl+b> = multiplexer, same keys as tmux on the Linux box · Ctrl+hjkl = move
--- across Rex panes and Neovim splits · Space = Neovim leader.
--- Settings > Terminal > Keyboard > "Show key sequence hints": lists what can follow ctrl+b.
--- After editing: `rex config check && rex config reload`, then `rex keymap`.
+-- One thumb modifier per layer: Alt = Rift (never reaches Rex) · Cmd = Rex ·
+-- Ctrl and the Space leader belong to whatever runs in the pane (zsh, Neovim).
+-- No prefix: anything not listed here is a Rex default (cmd+k session picker,
+-- cmd+t and cmd+1-9 tabs, cmd+d / shift+cmd+d splits, cmd+w close,
+-- shift+cmd+enter zoom, shift+cmd+c copy mode, shift+cmd+p palette).
+-- `rex keymap` prints the whole table.
+-- After editing: `rex config check && rex config reload`.
 
 local TERM = "com.superlogical.terminal"
 local SHELL = TERM .. ".shell"
 local HOME = os.getenv("HOME")
 local BREW = "/opt/homebrew/bin/" -- the server runs with a bare PATH
-local prefix = "ctrl+b>"
 
--- ─── Prefix passthrough ───────────────────────────────────────────────────
-rex.bind(prefix .. "ctrl+b", "pane.send_key", { key = "ctrl+b" })
-rex.bind(prefix .. "ctrl+l", "pane.send_key", { key = "ctrl+l" }) -- clear the shell
-
--- ─── Panes (tmux: | v - z x) ──────────────────────────────────────────────
-rex.bind(prefix .. "shift+\\", "pane.split", { direction = "right" })
-rex.bind(prefix .. "v", "pane.split", { direction = "right" })
-rex.bind(prefix .. "-", "pane.split", { direction = "down" })
-rex.bind(prefix .. "z", "pane.zoom")
-rex.bind(prefix .. "x", "pane.close")
-rex.bind(prefix .. "=", "pane.balance")
-rex.bind(prefix .. "[", "pane.copy_mode.enter")
-
-local directions = { h = "left", j = "down", k = "up", l = "right" }
-for key, direction in pairs(directions) do
-  rex.bind(prefix .. key, "pane.focus", { direction = direction })
-  rex.bind(prefix .. "shift+" .. key, "pane.resize", { direction = direction, amount = 5 })
-end
-
--- Resize mode (stands in for tmux `bind -r`): ctrl+b ctrl+r enters, h/j/k/l
--- resize (Shift = bigger steps), Enter or Escape leaves. Exclusive: no key
--- leaks to the shell while it is on. The mouse (drag the divider) is faster.
-rex.mode("resize", { exclusive = true })
-rex.bind(prefix .. "ctrl+r", "client.mode.enter", { name = "resize" })
-rex.bind("resize/enter", "client.mode.exit")
-rex.bind("resize/escape", "client.mode.exit")
-for key, direction in pairs(directions) do
-  rex.bind("resize/" .. key, "pane.resize", { direction = direction, amount = 5 })
-  rex.bind("resize/shift+" .. key, "pane.resize", { direction = direction, amount = 15 })
-end
-
--- ─── Ctrl+hjkl: one grid for Rex panes and Neovim splits ──────────────────
--- A Rex binding runs before the program sees the key. Returning false lets the
--- key through, so Neovim (and anything Rex cannot see into) keeps Ctrl+hjkl.
--- Neovim hands over to Rex at its own edge (see `navigate` in keymaps.lua).
-local keeps_ctrl_hjkl = {
-  nvim = true, vim = true, fzf = true, lazygit = true,
-  docker = true, devcontainer = true, devc = true, ssh = true, orb = true,
+-- ─── Cmd+H / Cmd+L: left and right across Rex panes and Neovim splits ─────
+-- In a pane running Neovim the move goes to Neovim as F13 / F16 (mapped in
+-- keymaps.lua): Neovim moves between its splits and calls `rex focus` at its
+-- own edge. Anywhere else Rex moves between panes, without wrapping.
+-- Only the horizontal axis gets keys: panes sit side by side, and cmd+k stays
+-- Rex's session picker. Up and down: ctrl+j / ctrl+k inside Neovim; in Rex,
+-- alt+cmd+arrows, cmd+[ and cmd+] (all defaults) or the mouse.
+local nvim_keys = {
+  left = "\27[25~", -- F13
+  right = "\27[29~", -- F16
 }
-local function program_keeps_key(ctx)
-  if ctx.block_id == nil then
-    return false
-  end
-  local reply = rex.block.call(TERM, "process", { block_id = ctx.block_id })
-  local fg = reply and reply.foreground
+
+local function foreground(block_id)
+  local reply = block_id and rex.block.call(TERM, "process", { block_id = block_id })
+  return reply and reply.foreground
+end
+
+local function runs_nvim(block_id)
+  local fg = foreground(block_id)
   if not fg then
     return false
   end
   -- `name` is not always the executable's name, so check argv0 too
-  local names = { fg.name or "", (fg.argv0 or ""):match("[^/]*$") or "" }
-  for _, name in ipairs(names) do
-    if keeps_ctrl_hjkl[name] then
-      return true
-    end
-  end
-  return false
-end
-for key, direction in pairs(directions) do
-  rex.bind("ctrl+" .. key, function(ctx)
-    if program_keeps_key(ctx) then
-      return false
-    end
-    rex.session.focus_direction({ direction = direction, wrap = false })
-    return true
-  end)
+  return fg.name == "nvim" or (fg.argv0 or ""):match("[^/]*$") == "nvim"
 end
 
--- ─── Tabs (tmux windows: c n p 1-9 ,) ─────────────────────────────────────
-rex.bind(prefix .. "c", "client.tab.new")
-rex.bind(prefix .. "n", "client.tab.next")
-rex.bind(prefix .. "p", "client.tab.previous")
-rex.bind(prefix .. ",", "client.tab.rename")
-rex.bind(prefix .. "tab", "client.navigate.back") -- where I was just before
-for index = 1, 9 do
-  rex.bind(prefix .. index, "client.tab.goto", { index = index })
-end
+rex.action({
+  name = "navigate",
+  title = "Focus Pane or Neovim Split",
+  category = "Pane",
+  args = { direction = "string" },
+  run = function(ctx, args)
+    local key = nvim_keys[args.direction]
+    if key == nil then
+      error("direction must be left or right", 0)
+    end
+    if runs_nvim(ctx.block_id) then
+      rex.block.call(TERM, "write", { block_id = ctx.block_id, data = key })
+    else
+      rex.session.focus_direction({ direction = args.direction, wrap = false })
+    end
+  end,
+})
+rex.bind("cmd+h", "navigate", { direction = "left" })
+rex.bind("cmd+l", "navigate", { direction = "right" })
 
--- ─── Sessions: one project = one session ──────────────────────────────────
-rex.bind(prefix .. "w", "session.switch") -- same picker as cmd+k
-rex.bind(prefix .. "shift+n", "session.new")
-rex.bind(prefix .. "shift+4", "session.rename") -- $ as in tmux
-rex.bind(prefix .. "o", "project") -- tmux prefix+o: sessions + zoxide dirs
+-- ─── Projects: one project = one session ──────────────────────────────────
+-- cmd+k (default) switches between running sessions; cmd+o opens a project.
+rex.bind("cmd+o", "project") -- running sessions + zoxide directories
 
 rex.action({
   name = "project",
@@ -136,25 +104,22 @@ rex.action({
   end,
 })
 
--- ─── Floating panes (tmux popups: g = lazygit, t = scratch) ───────────────
-local function pane_cwd(block_id)
-  local reply = block_id and rex.block.call(TERM, "process", { block_id = block_id })
-  local fg = reply and reply.foreground
-  return (fg and fg.cwd) or HOME
-end
+-- ─── Lazygit in a floating pane ───────────────────────────────────────────
+rex.bind("cmd+g", "lazygit") -- takes over Find Next; use cmd+u if you rely on it
 
 rex.action({
   name = "lazygit",
   title = "Lazygit (floating)",
   category = "Pane",
   run = function(ctx)
+    local fg = foreground(ctx.block_id)
     local layer, err = rex.session.new_layer({
       bounds = { 0.05, 0.05, 0.9, 0.9 },
       focus = true,
       layout = rex.layout.block({
         flavor = SHELL,
-        -- through fish so PATH, EDITOR and LG_CONFIG_FILE are the usual ones
-        options = { command = { BREW .. "fish", "-c", "lazygit" }, cwd = pane_cwd(ctx.block_id) },
+        -- through an interactive zsh so PATH, EDITOR and LG_CONFIG_FILE come from .zshrc
+        options = { command = { "/bin/zsh", "-ic", "lazygit" }, cwd = (fg and fg.cwd) or HOME },
       }),
     })
     if layer == nil then
@@ -162,14 +127,8 @@ rex.action({
     end
   end,
 })
-rex.bind(prefix .. "g", "lazygit")
-rex.bind(prefix .. "t", "pane.minimize_floating") -- hide / bring back the scratch pane
-rex.bind(prefix .. "shift+t", "pane.new_floating") -- create it
 
--- ─── Help: surface the keys instead of memorising them ────────────────────
-rex.bind(prefix .. "shift+;", "client.palette.toggle") -- : as in tmux
-rex.bind(prefix .. "shift+/", "cheatsheet") -- ?
-
+-- ─── Palette-only actions (shift+cmd+p, then type the name) ───────────────
 rex.action({
   name = "cheatsheet",
   title = "Show Keybindings (Rift + Rex)",
@@ -180,7 +139,7 @@ rex.action({
   echo "== RIFT (Alt) =="
   grep -E '^"' "$HOME/.config/rift/config.toml"
   echo
-  echo "== REX =="
+  echo "== REX (Cmd) =="
   rex keymap
 } 2>&1 | less -R
 ]]
@@ -195,7 +154,7 @@ rex.action({
   end,
 })
 
--- ─── Font size per screen (the setting itself lives in Settings > Terminal) ─
+-- Font size per screen (the setting itself lives in Settings > Terminal)
 local function font_size(points)
   return function()
     rex.client.queue("client.setting.terminal.typography.size", { value = points })
@@ -204,9 +163,7 @@ end
 rex.action({ name = "font_desk", title = "Font Size: External Displays (16)", category = "View", run = font_size(16) })
 rex.action({ name = "font_laptop", title = "Font Size: Laptop (14)", category = "View", run = font_size(14) })
 
--- ─── Misc ─────────────────────────────────────────────────────────────────
-rex.bind(prefix .. "r", "client.config.reload")
-
+-- ─── Resume ───────────────────────────────────────────────────────────────
 -- Bring Neovim back with its session after a Rex server restart or upgrade.
 -- Neovim reports `nvim -S <session>` (autocmds.lua); trusted only for session
 -- files written by mini.sessions, because -S runs the file as a script.

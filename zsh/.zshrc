@@ -102,4 +102,13 @@ fi
 [ -f "$ZSH_PLUGINS/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ] && source "$ZSH_PLUGINS/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
 # ----- Greeting -----
-command -v fastfetch >/dev/null && fastfetch
+# fastfetch in the first shell of the day, not in every pane.
+# Skipped for `zsh -c …`, which is how the Rex lazygit float starts.
+if [[ -z $ZSH_EXECUTION_STRING ]] && command -v fastfetch >/dev/null; then
+  greeted="${XDG_RUNTIME_DIR:-${TMPDIR:-$HOME/.cache}}/greeted-$(date +%F)"
+  if [[ ! -e $greeted ]]; then
+    : >| "$greeted"
+    fastfetch
+  fi
+  unset greeted
+fi
