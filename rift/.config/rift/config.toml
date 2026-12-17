@@ -102,7 +102,7 @@ mode = "scrolling"
 window_insertion_point = "next_to_selection"
 
 # Exit fullscreen when directional focus moves to another window.
-exit_fullscreen_on_move_focus = false
+exit_fullscreen_on_move_focus = true
 
 # these settings only apply when layout mode == "traditional"
 [settings.layout.traditional]
@@ -144,6 +144,8 @@ expand_single_column = false
 # min_column_width_ratio / max_column_width_ratio: clamp bounds used by resize commands
 min_column_width_ratio = 0.25
 max_column_width_ratio = 1.0
+# Widths cycled by switch_preset_column_width (Alt+R). 1.0 = full-width column (tiled, not overlay)
+preset_column_widths = [0.333333, 0.5, 0.666667, 1.0]
 # Per-display width overrides inherit unspecified values above. Find display UUIDs
 # with `rift-cli query displays`.
 # [settings.layout.scrolling.per_display."11111111-2222-3333-4444-555555555555"]
@@ -161,7 +163,7 @@ focus_navigation_style = "niri"
 
 [settings.layout.scrolling.gestures]
 # Enable horizontal scroll gestures to switch columns
-enabled = false
+enabled = true
 # Invert horizontal direction (swap left/right)
 invert_horizontal = false
 # Number of fingers required for gesture
@@ -170,7 +172,7 @@ fingers = 3
 #
 # This enables a seemingly endless scroll experience through each workspace's
 # strip of windows
-propagate_to_workspace_swipe = false
+propagate_to_workspace_swipe = true
 
 [settings.layout.stack]
 # How much of each stacked window sticks out (in pixels)
@@ -268,7 +270,7 @@ spacing = 0.0
 # Trackpad gestures
 [settings.gestures]
 # Enable horizontal swipes to switch virtual workspaces
-enabled = false
+enabled = true  # fallback for non-scrolling layouts (scrolling gestures take priority)
 # If true, Rift consumes horizontal swipes handled by its trackpad gesture handlers
 # so macOS and the foreground app do not also handle them
 consume_dock_swipe = true
@@ -441,7 +443,12 @@ workspace_names = []
 #       ]
 #
 # By default there are no app rules; add or uncomment rules below as needed.
-app_rules = []
+app_rules = [
+  # Vivaldi PWAs (bundle com.vivaldi.Vivaldi.app.<hash>): rift's heuristics skip
+  # their window, force them to be tiled. One line per installed PWA.
+  { app_name = "Google Meet", manage = true, floating = false },
+  { app_name = "YouTube", manage = true, floating = false },
+]
 
 # Modifier combinations that can be reused in key bindings
 # Define common modifier combinations to avoid repetition.
@@ -565,7 +572,8 @@ comb3 = "Alt + Shift + Ctrl"
 
 # ─── Layout ───
 "Alt + Q" = "close_window"
-"Alt + F" = "toggle_fullscreen_within_gaps"   # maximize-column
+"Alt + F" = { resize_window_by = { amount = 1.0 } }  # maximize-column (clamped to max_column_width_ratio, stays tiled)
+"comb2 + F" = "toggle_fullscreen_within_gaps"  # overlay maximize (old Alt+F)
 "comb1 + F" = "toggle_fullscreen"             # fullscreen-window
 "Alt + C" = "center_selection"                # center-column
 "Alt + R" = "switch_preset_column_width"

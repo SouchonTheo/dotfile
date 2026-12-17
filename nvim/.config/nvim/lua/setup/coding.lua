@@ -5,7 +5,7 @@ local parsers = {
   "c", "zig", "toml", "json", "yaml", "bash", "regex", "diff",
   "javascript", "typescript", "tsx", "jsdoc",
   -- daily configs: niri (kdl), fish, git
-  "kdl", "fish", "gitcommit", "git_rebase", "gitignore", "dockerfile", "make", "ini",
+  "kdl", "fish", "gitcommit", "git_rebase", "gitignore", "dockerfile", "make", "ini", "just",
 }
 require("nvim-treesitter").install(parsers)
 
@@ -105,6 +105,7 @@ require("conform").setup({
     yaml = { "prettier" },
     markdown = { "prettier" },
     toml = { "taplo" },
+    just = { "just" },
   },
   -- Returning nil disables format-on-save for that buffer.
   -- Escape hatches (both toggled by <leader>tf / <leader>tF in keymaps.lua):

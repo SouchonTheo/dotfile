@@ -10,3 +10,4 @@ fish/.config/fish/completions/orbctl.fish
 
 # Machine-local files git keeps next to the stowed ~/.config/git/config
 git/.config/git/credentials
+git/.config/git/allowed_signers

@@ -1,0 +1,4 @@
+# Personal machine only: identity. Shared settings are in ~/.config/git/config.
+[user]
+	email = souchontheo24@gmail.com
+	name = Theo Souchon

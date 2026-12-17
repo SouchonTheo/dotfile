@@ -5,6 +5,7 @@ rift). Managed with **GNU stow**: every top-level directory is a package, and
 its contents mirror the `$HOME` tree.
 
 ```
+zsh/.zshrc                   →  ~/.zshrc
 fish/.config/fish/           →  ~/.config/fish/
 ghostty/.config/ghostty/     →  ~/.config/ghostty/
 lazygit/.config/lazygit/     →  ~/.config/lazygit/
@@ -46,8 +47,8 @@ To remove: `stow -D -t ~ newthing` drops the symlink, the files stay here.
 
 On a fresh machine: clone, then stow the packages it needs:
 
-- Linux: `stow -t ~ fish ghostty lazygit tmux nvim niri noctalia git git-perso`
-- macOS: `stow -t ~ fish ghostty lazygit tmux nvim rift git` (identity in an
+- Linux: `stow -t ~ zsh ghostty lazygit tmux nvim niri noctalia git git-perso`
+- macOS: `stow -t ~ zsh ghostty lazygit tmux nvim rift git` (identity in an
   unversioned `~/.gitconfig`, see below)
 
 System packages are not managed here, I install them as I need them.

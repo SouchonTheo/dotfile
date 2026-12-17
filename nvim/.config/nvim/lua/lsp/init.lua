@@ -10,7 +10,7 @@ if ok then
 end
 
 -- enable each server only if its binary is installed
-local servers = { "clangd", "zls", "lua_ls", "taplo", "ts_ls", "jsonls", "yamlls", "bashls", "marksman", "copilot" }
+local servers = { "clangd", "zls", "lua_ls", "taplo", "ts_ls", "jsonls", "yamlls", "bashls", "marksman", "just", "copilot" }
 local missing = {} ---@type table<string, { bin: string, filetypes: string[] }>
 for _, name in ipairs(servers) do
   local cfg = vim.lsp.config[name]

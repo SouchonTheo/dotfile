@@ -31,3 +31,4 @@ if status is-interactive
     # env par projet (.envrc)
     type -q direnv; and direnv hook fish | source
 end
+source /Users/theo.souchon/.safe-chain/scripts/init-fish.fish # Safe-chain Fish initialization script

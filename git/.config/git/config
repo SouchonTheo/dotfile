@@ -1,0 +1,35 @@
+# Shared git settings, stowed on every machine (~/.config/git/config).
+# Git reads this AND ~/.gitconfig; ~/.gitconfig wins, so each machine keeps
+# there only what is its own: identity, signing (perso: `git-perso` package,
+# work laptop: an unversioned file).
+# The global ignore is ~/.config/git/ignore, git's default location.
+#
+# delta: syntax-highlighted, side-by-side diffs (pacman -S git-delta / brew install git-delta)
+[core]
+  pager = delta
+[interactive]
+  diffFilter = delta --color-only
+[delta]
+  navigate = true          # n / N jump between files in the pager
+  side-by-side = true
+  line-numbers = true
+  hyperlinks = true        # ghostty opens file:line on click
+  dark = true
+[diff]
+  colorMoved = default
+  algorithm = histogram
+[merge]
+  conflictStyle = zdiff3
+[rerere]
+  enabled = true           # remember conflict resolutions
+[push]
+  autoSetupRemote = true
+[rebase]
+  autosquash = true
+[branch]
+  sort = -committerdate
+[alias]
+  fp = fetch --prune
+[gpg "ssh"]
+  # only used to *verify* signatures (git log --show-signature); harmless where nothing is signed
+  allowedSignersFile = ~/.config/git/allowed_signers
