@@ -8,15 +8,11 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end
 
     local client = vim.lsp.get_client_by_id(ev.data.client_id)
-    if client and client:supports_method("textDocument/inlayHint") then
-      vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
-    end
+    -- inlay hints: off by default, <leader>th toggles them (keymaps.lua)
 
     -- same symbol highlighted under the cursor (LspReferenceText/Read/Write),
     -- semantic rather than textual: `x` the local, not every `x` in the file.
-    -- mini.cursorword steps aside in these buffers.
     if client and client:supports_method("textDocument/documentHighlight") then
-      vim.b[ev.buf].minicursorword_disable = true
       local group = vim.api.nvim_create_augroup("user_lsp_highlight_" .. ev.buf, { clear = true })
       vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
         group = group, buffer = ev.buf, callback = vim.lsp.buf.document_highlight,
@@ -28,18 +24,17 @@ vim.api.nvim_create_autocmd("LspAttach", {
         group = group, buffer = ev.buf,
         callback = function()
           vim.lsp.buf.clear_references()
-          vim.b[ev.buf].minicursorword_disable = nil
           pcall(vim.api.nvim_del_augroup_by_name, "user_lsp_highlight_" .. ev.buf)
         end,
       })
     end
 
     -- Copilot ghost text. <Tab> accepts (wired in blink's keymap, setup/coding.lua),
-    -- <M-]> / <M-[> cycle candidates, <leader>tc toggles (keymaps.lua).
+    -- <C-]> cycles candidates (not <M-]>: Rift swallows Alt+[ / Alt+] on the Mac),
+    -- <leader>tc toggles (keymaps.lua).
     if client and client:supports_method("textDocument/inlineCompletion") then
       vim.lsp.inline_completion.enable(true, { bufnr = ev.buf })
-      map("i", "<M-]>", function() vim.lsp.inline_completion.select({ count = 1 }) end, "Copilot: next suggestion")
-      map("i", "<M-[>", function() vim.lsp.inline_completion.select({ count = -1 }) end, "Copilot: prev suggestion")
+      map("i", "<C-]>", function() vim.lsp.inline_completion.select({ count = 1 }) end, "Copilot: next suggestion")
     end
 
     -- gd / gri with the noise removed: when rust-analyzer returns locations both

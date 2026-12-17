@@ -14,7 +14,7 @@
   side-by-side = true
   line-numbers = true
   hyperlinks = true        # ghostty opens file:line on click
-  dark = true
+  # no dark = true: delta detects the terminal background (light by day, dark at night)
 [diff]
   colorMoved = default
   algorithm = histogram

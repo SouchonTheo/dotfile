@@ -54,15 +54,21 @@ o.foldexpr   = "v:lua.vim.treesitter.foldexpr()"
 o.foldtext   = ""
 o.foldlevel  = 99
 
+-- One channel per job: inline text for errors only, the full message under the
+-- cursor line (virtual_lines), the line-number colour for everything else.
+-- No glyph: the sign column is left to mini.diff, a diagnostic glyph used to
+-- hide the git bar on the same line.
+local sev = vim.diagnostic.severity
 vim.diagnostic.config({
-  -- short inline text on every line for visibility, PLUS the full multi-line
-  -- diagnostic under the cursor via native virtual_lines.
-  -- current_line = false is what keeps the two from stacking on the same line:
-  -- virtual_lines owns the cursor line, virtual_text owns all the others.
-  virtual_text = { spacing = 2, prefix = "●", source = "if_many", current_line = false },
+  -- current_line = false keeps virtual_text and virtual_lines from stacking:
+  -- virtual_lines owns the cursor line, virtual_text (errors only) the others.
+  virtual_text = {
+    severity = { min = sev.ERROR },
+    spacing = 2, prefix = "●", source = "if_many", current_line = false,
+  },
   virtual_lines = { current_line = true },
+  underline = { severity = { min = sev.WARN } }, -- no squiggles under rust-analyzer hints
   severity_sort = true,
-  underline = true,
   -- every jump (native ]d [d ]D [D and the [e ]e [w ]w maps) opens the diagnostic
   -- float on arrival. `float = true` per call is deprecated since 0.12.
   jump = {
@@ -70,22 +76,14 @@ vim.diagnostic.config({
       vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
     end,
   },
-  -- Nerd Font glyphs written as \u{} escapes so they can't silently turn into ""
-  -- again when the file goes through a terminal that doesn't render them.
   signs = {
-    text = {
-      [vim.diagnostic.severity.ERROR] = "\u{F057}", -- nf-fa-times_circle
-      [vim.diagnostic.severity.WARN]  = "\u{F071}", -- nf-fa-warning
-      [vim.diagnostic.severity.INFO]  = "\u{F05A}", -- nf-fa-info_circle
-      [vim.diagnostic.severity.HINT]  = "\u{F400}", -- nf-oct-light_bulb
-    },
-    -- line number coloured by severity: with relative numbers, a red number in
-    -- the gutter is the first thing the eye catches on the screen
+    -- empty text = no glyph, the coloured line number carries the severity
+    text = { [sev.ERROR] = "", [sev.WARN] = "", [sev.INFO] = "", [sev.HINT] = "" },
     numhl = {
-      [vim.diagnostic.severity.ERROR] = "DiagnosticSignError",
-      [vim.diagnostic.severity.WARN]  = "DiagnosticSignWarn",
-      [vim.diagnostic.severity.INFO]  = "DiagnosticSignInfo",
-      [vim.diagnostic.severity.HINT]  = "DiagnosticSignHint",
+      [sev.ERROR] = "DiagnosticSignError",
+      [sev.WARN]  = "DiagnosticSignWarn",
+      [sev.INFO]  = "DiagnosticSignInfo",
+      [sev.HINT]  = "DiagnosticSignHint",
     },
   },
 })

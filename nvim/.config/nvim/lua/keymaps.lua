@@ -1,24 +1,29 @@
 local map = vim.keymap.set
 
--- window navigation (hjkl only, no arrows on purpose), seamless with tmux:
--- Ctrl+hjkl moves between nvim splits, and at the edge of nvim hands over to
--- the neighbouring tmux pane (tmux.conf binds the same keys on its side).
--- No tmux (or nvim in a devcontainer, $TMUX unset there): plain <C-w>hjkl.
+-- window navigation (hjkl only, no arrows on purpose).
+-- Ctrl+hjkl: nvim splits first, then the neighbouring pane of whichever
+-- multiplexer is underneath (Rex on the Mac, tmux on Linux; both bind the same
+-- keys on their side). Same no-wrap rule on both: stay put at the edge.
+-- Neither (or nvim in a devcontainer): plain <C-w>hjkl.
 local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
 local tmux_edge = { h = "left", j = "bottom", k = "top", l = "right" }
+local rex_dir = { h = "left", j = "down", k = "up", l = "right" }
 local function navigate(dir)
   local win = vim.api.nvim_get_current_win()
   vim.cmd.wincmd(dir)
-  if win ~= vim.api.nvim_get_current_win() or not vim.env.TMUX then return end
-  local pane = vim.env.TMUX_PANE
-  -- same no-wrap rule as tmux.conf: stay put at the window edge
-  vim.system({
-    "tmux", "if", "-t", pane, "-F", "#{pane_at_" .. tmux_edge[dir] .. "}", "",
-    "select-pane -t " .. pane .. " -" .. tmux_dir[dir],
-  })
+  if win ~= vim.api.nvim_get_current_win() then return end
+  if vim.env.REX_BLOCK then
+    vim.system({ "rex", "focus", rex_dir[dir] }) -- no --wrap
+  elseif vim.env.TMUX then
+    local pane = vim.env.TMUX_PANE
+    vim.system({
+      "tmux", "if", "-t", pane, "-F", "#{pane_at_" .. tmux_edge[dir] .. "}", "",
+      "select-pane -t " .. pane .. " -" .. tmux_dir[dir],
+    })
+  end
 end
 for dir, name in pairs({ h = "left", j = "lower", k = "upper", l = "right" }) do
-  map("n", "<C-" .. dir .. ">", function() navigate(dir) end, { desc = "Go to " .. name .. " window / tmux pane" })
+  map("n", "<C-" .. dir .. ">", function() navigate(dir) end, { desc = "Go to " .. name .. " window / pane" })
 end
 
 -- splits: the key draws the separator (| = vertical, - = horizontal)
@@ -143,7 +148,10 @@ map("n", "<leader>go", function() MiniDiff.toggle_overlay(0) end, { desc = "Togg
 -- mini.git: history of the current line (git log -L), or the commit if the cursor is on a hash
 map("n", "<leader>gb", function() MiniGit.show_at_cursor() end, { desc = "Blame / history at cursor" })
 map("n", "<leader>gB", "<cmd>Git blame -- %<cr>", { desc = "Blame whole file" })
-map("n", "<leader>gg", "<cmd>LazyGit<cr>", { desc = "Lazygit" })
+-- lazygit lives in the multiplexer now (Rex / tmux: ctrl+b g, floating pane)
+-- "Where was I?": uncommitted hunks are the breadcrumb trail of the task in
+-- progress, <CR> jumps to one. (]h / [h already walk them within a buffer.)
+map("n", "<leader>gh", function() MiniExtra.pickers.git_hunks() end, { desc = "Hunks: where was I?" })
 
 -- lsp, <leader>l. :LspInfo / :LspLog / :LspRestart come from nvim-lspconfig,
 -- which isn't installed: use the core equivalents (0.12 :lsp command, checkhealth).
@@ -201,9 +209,9 @@ if ok_mv then
 end
 
 map("n", "<leader>cw", function() MiniTrailspace.trim() end, { desc = "Trim trailing whitespace" })
--- Both are enabled per buffer in LspAttach (lua/lsp/attach.lua), so the global
--- state stays false: read the state of the current buffer, otherwise the first
--- press "enables" what is already on and nothing visibly happens.
+-- Inlay hints are off by default (opt-in here). Copilot is enabled per buffer in
+-- LspAttach (lua/lsp/attach.lua), so the global state stays false: read the state
+-- of the current buffer, otherwise the first press "enables" what is already on.
 -- enable() without bufnr then applies globally and resets the per-buffer state.
 map("n", "<leader>th", function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }))

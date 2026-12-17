@@ -6,7 +6,8 @@ vim.pack.add({
   -- theme.
   -- explicit `name`: the repo is catppuccin/nvim, without it the plugin would
   -- be installed into a directory called "nvim".
-  { src = "https://github.com/catppuccin/nvim", name = "catppuccin" },
+  { src = "https://github.com/catppuccin/nvim", name = "catppuccin" }, -- fallback, see init.lua
+  { src = "https://github.com/miikanissi/modus-themes.nvim" },          -- Operandi / Vivendi Tinted
 
   -- treesitter (main branch, new API)
   { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
@@ -17,7 +18,6 @@ vim.pack.add({
   -- No mini.comment: gc/gcc are native since 0.10 and treesitter-aware.
   { src = "https://github.com/echasnovski/mini.ai" },
   { src = "https://github.com/echasnovski/mini.surround" },
-  { src = "https://github.com/echasnovski/mini.move" },
   { src = "https://github.com/echasnovski/mini.hipatterns" },
   { src = "https://github.com/echasnovski/mini.icons" },
   { src = "https://github.com/echasnovski/mini.indentscope" },
@@ -32,7 +32,6 @@ vim.pack.add({
   { src = "https://github.com/echasnovski/mini.bracketed" },
   { src = "https://github.com/echasnovski/mini.splitjoin" },
   { src = "https://github.com/echasnovski/mini.operators" },
-  { src = "https://github.com/echasnovski/mini.cursorword" },
   { src = "https://github.com/echasnovski/mini.jump" },       -- enhanced f/F/t/T
   { src = "https://github.com/echasnovski/mini.trailspace" },
   { src = "https://github.com/echasnovski/mini.misc" },       -- restore cursor on file open
@@ -63,9 +62,6 @@ vim.pack.add({
   { src = "https://github.com/b0o/SchemaStore.nvim" },      -- JSON/YAML schema catalog for jsonls / yamlls
   { src = "https://github.com/mrjones2014/codesettings.nvim" },
   { src = "https://github.com/j-hui/fidget.nvim" },
-
-  -- git ui
-  { src = "https://github.com/kdheepak/lazygit.nvim" },
 
   -- rust
   { src = "https://github.com/mrcjkb/rustaceanvim" },

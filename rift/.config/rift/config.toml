@@ -538,7 +538,7 @@ comb3 = "Alt + Shift + Ctrl"
 "comb3 + R" = "reload_config"
 
 # ─── Apps ───
-"Alt + Enter" = { exec = ["open", "-na", "Ghostty"] }
+"Alt + Enter" = { exec = ["open", "-a", "Rex"] } # brings the existing Rex window; Shift+Cmd+N in Rex for a new one
 "Alt + B" = { exec = ["open", "-na", "Vivaldi", "--args", "--new-window"] }
 "comb1 + C" = { exec = ["open", "-a", "Claude"] }
 "comb1 + S" = { exec = ["open", "-a", "Slack"] }
@@ -548,10 +548,7 @@ comb3 = "Alt + Shift + Ctrl"
 "Alt + J" = { move_focus = "down" }
 "Alt + K" = { move_focus = "up" }
 "Alt + L" = { move_focus = "right" }
-"Alt + Left" = { move_focus = "left" }
-"Alt + Down" = { move_focus = "down" }
-"Alt + Up" = { move_focus = "up" }
-"Alt + Right" = { move_focus = "right" }
+# No Alt+arrows: they duplicated Alt+hjkl and took Option+arrows (word jump) from all of macOS.
 
 # ─── Move (niri: move-column-left/right, move-window-down/up) ───
 "comb2 + H" = { move_node = "left" }

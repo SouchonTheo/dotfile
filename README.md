@@ -14,6 +14,7 @@ nvim/.config/nvim/           →  ~/.config/nvim/
 niri/.config/niri/user_cfg/  →  ~/.config/niri/user_cfg/
 noctalia/.config/noctalia/   →  ~/.config/noctalia/
 rift/.config/rift/           →  ~/.config/rift/
+rex/.config/rex/             →  ~/.config/rex/
 git/.config/git/             →  ~/.config/git/
 git-perso/.gitconfig         →  ~/.gitconfig
 ```
@@ -48,7 +49,7 @@ To remove: `stow -D -t ~ newthing` drops the symlink, the files stay here.
 On a fresh machine: clone, then stow the packages it needs:
 
 - Linux: `stow -t ~ zsh ghostty lazygit tmux nvim niri noctalia git git-perso`
-- macOS: `stow -t ~ zsh ghostty lazygit tmux nvim rift git` (identity in an
+- macOS: `stow -t ~ zsh lazygit nvim rift rex git` (identity in an
   unversioned `~/.gitconfig`, see below)
 
 System packages are not managed here, I install them as I need them.
@@ -88,6 +89,7 @@ their binary exists), except where marked **required**.
 | tmux | tmux >= 3.2 (extended-keys, catppuccin), git (the first start clones tpm into `~/.tmux/plugins/` and installs the plugins: catppuccin, tmux-cpu, resurrect, continuum; `prefix + I` after adding one), a Nerd Font (theme glyphs), fzf + zoxide (`prefix + o` session picker), lazygit (`prefix + g`) |
 | niri, noctalia | noctalia v5, wtype (Mod+C/V/X) |
 | rift (macOS) | rift; mirrors the niri binds (Mod = Alt), so tmux / nvim never get Alt |
+| rex (macOS) | Rex; zoxide + fish in `/opt/homebrew/bin` (`ctrl+b o`, `ctrl+b g`), lazygit. Font, size and theme live in Rex's Settings window, not in `init.lua` |
 
 Copilot is not a plugin anymore: nvim 0.12's native `vim.lsp.inline_completion`
 talks to the official language server. It reuses the token copilot.lua left in

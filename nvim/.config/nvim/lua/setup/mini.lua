@@ -12,7 +12,6 @@ require("mini.surround").setup({
     highlight = "gsh", replace = "gsr", update_n_lines = "gsn",
   },
 })
-require("mini.move").setup()
 
 -- only hex colors here: TODO/FIXME/HACK/NOTE are todo-comments' job (highlight + ]t/[t)
 local hipatterns = require("mini.hipatterns")
@@ -23,6 +22,8 @@ hipatterns.setup({
 require("mini.indentscope").setup({
   symbol = "│",
   options = { try_as_border = true },
+  -- same guide, no animation (it replayed on every scope change)
+  draw = { delay = 50, animation = require("mini.indentscope").gen_animation.none() },
 })
 require("mini.extra").setup()
 
@@ -42,6 +43,9 @@ miniclue.setup({
     { mode = "i", keys = "<C-r>" },
     { mode = "c", keys = "<C-r>" },
     { mode = "n", keys = "<C-w>" },
+    -- marks: gen_clues.marks() below shows nothing without these two
+    { mode = { "n", "x" }, keys = "'" },
+    { mode = { "n", "x" }, keys = "`" },
   },
   clues = {
     { mode = "n", keys = "<leader>f", desc = "+find" },
@@ -149,7 +153,30 @@ local tabline_diag = vim.api.nvim_create_augroup("user_tabline_diag", { clear = 
 vim.api.nvim_create_autocmd("DiagnosticChanged", { group = tabline_diag, callback = function() vim.cmd.redrawtabline() end })
 -- registered after mini.tabline's own ColorScheme hook, so its groups are already refreshed
 vim.api.nvim_create_autocmd("ColorScheme", { group = tabline_diag, callback = make_tabline_diag_hl })
-require("mini.statusline").setup({ use_icons = true })
+-- statusline: only what answers "where am I, is it broken?" (no hunk counts,
+-- LSP glyph, encoding, file size or total lines)
+require("mini.statusline").setup({
+  use_icons = true,
+  content = {
+    active = function()
+      -- trunc_width = 1e6 forces the short form: "N" for the mode, relative path
+      local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 1e6 })
+      local git           = MiniStatusline.section_git({ trunc_width = 40 })
+      local diagnostics   = MiniStatusline.section_diagnostics({ trunc_width = 75 })
+      local filename      = MiniStatusline.section_filename({ trunc_width = 1e6 })
+      local search        = MiniStatusline.section_searchcount({ trunc_width = 75 })
+      return MiniStatusline.combine_groups({
+        { hl = mode_hl,                  strings = { mode } },
+        { hl = "MiniStatuslineDevinfo",  strings = { git, diagnostics } },
+        "%<",
+        { hl = "MiniStatuslineFilename", strings = { filename } },
+        "%=",
+        { hl = "MiniStatuslineFileinfo", strings = { vim.bo.filetype } },
+        { hl = mode_hl,                  strings = { search, "%l:%v" } },
+      })
+    end,
+  },
+})
 
 require("mini.bufremove").setup()
 -- Two targets off instead of silently overridden: ]t/[t belong to todo-comments
@@ -157,10 +184,8 @@ require("mini.bufremove").setup()
 -- hence the float on arrival configured in options.lua; bracketed's own don't).
 require("mini.bracketed").setup({ treesitter = { suffix = "" }, diagnostic = { suffix = "" } })
 require("mini.splitjoin").setup()
--- word-under-cursor highlight for buffers without an LSP (kdl, fish, toml…).
--- Where a server supports documentHighlight, lua/lsp/attach.lua disables it per buffer and
--- highlights the same *symbol* instead (semantic, not textual).
-require("mini.cursorword").setup({ delay = 200 })
+-- no mini.cursorword: only the LSP documentHighlight (lua/lsp/attach.lua) remains,
+-- which highlights the same *symbol* (semantic, not textual).
 require("mini.jump").setup()        -- enhanced f/F/t/T (multi-line, ; repeats)
 require("mini.trailspace").setup()
 
@@ -194,21 +219,27 @@ require("mini.sessions").setup({
 -- whose first item is "Restore session <project>" when one exists (below).
 -- <leader>Sr also restores it from anywhere.
 
--- The first save is automatic though: leaving nvim inside a git repo with at
--- least one real file open writes the project session if none is active yet
--- (autowrite already covers the case where one was restored or saved by hand).
-vim.api.nvim_create_autocmd("VimLeavePre", {
-  group = vim.api.nvim_create_augroup("user_session_autosave", { clear = true }),
-  callback = function()
-    if vim.v.this_session ~= "" then return end
-    if vim.fn.isdirectory(vim.uv.cwd() .. "/.git") == 0 then return end
-    for _, b in ipairs(vim.api.nvim_list_bufs()) do
-      if vim.bo[b].buflisted and vim.bo[b].buftype == "" and vim.api.nvim_buf_get_name(b) ~= "" then
-        MiniSessions.write(vim.fn.fnamemodify(vim.uv.cwd(), ":t"))
-        return
-      end
+-- Saving is automatic though, on exit AND whenever nvim loses focus: the
+-- session on disk is "where I was when I looked away", and it is what Rex
+-- restores after a restart (autocmds.lua reports `nvim -S <session>` to Rex).
+-- Active session: rewritten. None yet: inside a git repo with at least one
+-- real file open, the project session is created.
+local function save_project_session()
+  if vim.v.this_session ~= "" then
+    MiniSessions.write(nil, { verbose = false })
+    return
+  end
+  if vim.fn.isdirectory(vim.uv.cwd() .. "/.git") == 0 then return end
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[b].buflisted and vim.bo[b].buftype == "" and vim.api.nvim_buf_get_name(b) ~= "" then
+      MiniSessions.write(vim.fn.fnamemodify(vim.uv.cwd(), ":t"), { verbose = false })
+      return
     end
-  end,
+  end
+end
+vim.api.nvim_create_autocmd({ "FocusLost", "VimLeavePre" }, {
+  group = vim.api.nvim_create_augroup("user_session_autosave", { clear = true }),
+  callback = save_project_session,
 })
 
 require("mini.operators").setup({
@@ -238,13 +269,6 @@ starter.setup({
     starter.gen_hook.adding_bullet("  "),
     starter.gen_hook.aligning("center", "center"),
   },
-  header = table.concat({
-    "  ███╗   ██╗██╗   ██╗██╗███╗   ███╗",
-    "  ████╗  ██║██║   ██║██║████╗ ████║",
-    "  ██╔██╗ ██║██║   ██║██║██╔████╔██║",
-    "  ██║╚██╗██║╚██╗ ██╔╝██║██║╚██╔╝██║",
-    "  ██║ ╚████║ ╚████╔╝ ██║██║ ╚═╝ ██║",
-    "  ╚═╝  ╚═══╝  ╚═══╝  ╚═╝╚═╝     ╚═╝",
-  }, "\n"),
+  header = "",
   footer = "",
 })
