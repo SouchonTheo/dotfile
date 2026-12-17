@@ -82,7 +82,7 @@ their binary exists), except where marked **required**.
 
 | Package | Needs |
 |---------|-------|
-| nvim | **neovim >= 0.12** (`vim.pack`), **tree-sitter-cli** (parsers), **cargo** (blink native lib, rust-analyzer via rustup), `@github/copilot-language-server` (`pnpm add -g`; its `bin` entry is broken so no shim is created, nvim finds the native binary in pnpm's store itself, or symlink it into `~/.local/bin`), codelldb (debug, else lldb-dap), taplo / stylua / prettier (formatters) |
+| nvim | **neovim >= 0.12** (`vim.pack`), **tree-sitter-cli** (parsers), **cargo** (blink native lib, rust-analyzer via rustup), `@github/copilot-language-server` (`pnpm add -g`; its `bin` entry is broken so no shim is created, nvim finds the native binary in pnpm's store itself, or symlink it into `~/.local/bin`), codelldb (debug, else lldb-dap), taplo / stylua / prettier (formatters), yaml-language-server + vscode-langservers-extracted (`pnpm add -g`, YAML / JSON with SchemaStore schemas) |
 | git, lazygit | git-delta (diff pager) |
 | fish | fzf, direnv, zoxide, starship |
 | ghostty | Maple Mono NF font |
