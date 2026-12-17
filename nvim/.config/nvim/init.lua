@@ -32,6 +32,14 @@ if ok_modus then
       -- the tinted variants paint comments red; keep red for errors only
       colors.comment = colors.fg_dim
     end,
+    on_highlights = function(hl, c)
+      -- YAML / JSON / TOML: keys and string values were two close blues, so a
+      -- whole file read as one blue block. Keys in the text colour, bold: the
+      -- structure stands out and only the values keep a colour.
+      for _, lang in ipairs({ "yaml", "json", "toml" }) do
+        hl["@property." .. lang] = { fg = c.fg_main, bold = true }
+      end
+    end,
   })
   pcall(vim.cmd.colorscheme, "modus")
 else
