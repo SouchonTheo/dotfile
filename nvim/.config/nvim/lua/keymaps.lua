@@ -148,7 +148,7 @@ map("n", "<leader>go", function() MiniDiff.toggle_overlay(0) end, { desc = "Togg
 -- mini.git: history of the current line (git log -L), or the commit if the cursor is on a hash
 map("n", "<leader>gb", function() MiniGit.show_at_cursor() end, { desc = "Blame / history at cursor" })
 map("n", "<leader>gB", "<cmd>Git blame -- %<cr>", { desc = "Blame whole file" })
--- lazygit lives in the multiplexer now (Rex / tmux: ctrl+b g, floating pane)
+map("n", "<leader>gg", "<cmd>LazyGit<cr>", { desc = "Lazygit" })
 -- "Where was I?": uncommitted hunks are the breadcrumb trail of the task in
 -- progress, <CR> jumps to one. (]h / [h already walk them within a buffer.)
 map("n", "<leader>gh", function() MiniExtra.pickers.git_hunks() end, { desc = "Hunks: where was I?" })

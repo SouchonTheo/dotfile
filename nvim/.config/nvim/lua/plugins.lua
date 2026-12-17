@@ -63,6 +63,9 @@ vim.pack.add({
   { src = "https://github.com/mrjones2014/codesettings.nvim" },
   { src = "https://github.com/j-hui/fidget.nvim" },
 
+  -- git ui
+  { src = "https://github.com/kdheepak/lazygit.nvim" },
+
   -- rust
   { src = "https://github.com/mrcjkb/rustaceanvim" },
   { src = "https://github.com/saecki/crates.nvim" },        -- Cargo.toml: versions, features, docs (in-process LSP)
